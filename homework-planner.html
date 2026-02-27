@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Homework Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f3ef;
+    --surface: #ffffff;
+    --text: #1a1a18;
+    --muted: #8a8880;
+    --border: #e2dfd9;
+    --accent: #1a1a18;
+    --math:    #c4bfb0;
+    --science:  #b5c4b1;
+    --english:  #c4b8b0;
+    --social:   #c0b8c8;
+    --art:      #c8c2b0;
+    --custom:   #bdc4c4;
+  }
+
+  [data-theme="dark"] {
+    --bg: #161614;
+    --surface: #1f1f1c;
+    --text: #e8e6e0;
+    --muted: #6a6860;
+    --border: #2e2e2a;
+    --accent: #e8e6e0;
+    --math:    #7a7568;
+    --science:  #6a7a67;
+    --english:  #7a6e68;
+    --social:   #6e6878;
+    --art:      #787268;
+    --custom:   #687878;
+  }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+    transition: background 0.25s, color 0.25s;
+  }
+
+  header {
+    max-width: 640px;
+    margin: 0 auto 2.5rem;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .header-left { display: flex; flex-direction: column; gap: 0; }
+
+
+  /* Logo */
+  .logo-wrap {
+    display: flex;
+    align-items: center;
+    margin-bottom: 0.8rem;
+  }
+  .logo-wrap img {
+    height: 44px;
+    width: auto;
+    object-fit: contain;
+    /* invert in dark mode so white logo shows on dark bg */
+  }
+  [data-theme="dark"] .logo-wrap img {
+    filter: brightness(0) invert(1) opacity(0.85);
+  }
+  /* Theme toggle */
+  .theme-toggle {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 0.3rem 0.75rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-top: 0.2rem;
+  }
+
+  .theme-toggle:hover { border-color: var(--accent); color: var(--text); }
+
+  h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.2rem;
+    font-weight: 400;
+    letter-spacing: -0.5px;
+    line-height: 1;
+  }
+
+  .subtitle {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 0.4rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .main {
+    max-width: 640px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  /* Add form */
+  .add-form {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1.2rem;
+  }
+
+  .form-title {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 0.9rem;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .form-row.full { grid-template-columns: 1fr; }
+
+  input, select {
+    width: 100%;
+    padding: 0.55rem 0.75rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  input:focus, select:focus { border-color: var(--accent); }
+
+  input::placeholder { color: var(--muted); }
+
+  .btn-add {
+    width: 100%;
+    padding: 0.6rem;
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    border-radius: 4px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    margin-top: 0.4rem;
+  }
+
+  .btn-add:hover { opacity: 0.8; }
+
+  /* Reminders banner */
+  .reminder-banner {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.9rem 1.2rem;
+    display: none;
+  }
+
+  .reminder-banner.visible { display: block; }
+
+  .reminder-label {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+  }
+
+  .reminder-item {
+    font-size: 0.78rem;
+    padding: 0.25rem 0;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .reminder-item:last-child { border-bottom: none; }
+
+  .urgent { color: #b05a3a; }
+
+  /* Task list */
+  .section-label {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+  }
+
+  .tasks { display: flex; flex-direction: column; gap: 0.4rem; }
+
+  .task-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.8rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    transition: opacity 0.2s, transform 0.2s;
+    animation: slideIn 0.2s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .task-item.done { opacity: 0.45; }
+
+  .subject-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .task-info { flex: 1; min-width: 0; }
+
+  .task-name {
+    font-size: 0.85rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .task-item.done .task-name { text-decoration: line-through; }
+
+  .task-meta {
+    font-size: 0.68rem;
+    color: var(--muted);
+    margin-top: 0.15rem;
+  }
+
+  .task-actions { display: flex; gap: 0.5rem; }
+
+  .btn-check, .btn-del {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.2rem 0.5rem;
+    font-size: 0.7rem;
+    font-family: 'DM Mono', monospace;
+    cursor: pointer;
+    color: var(--muted);
+    transition: border-color 0.15s, color 0.15s;
+  }
+
+  .btn-check:hover { border-color: #7aad77; color: #5a9a57; }
+  .btn-del:hover   { border-color: #ad7a7a; color: #9a5a5a; }
+
+  .empty-state {
+    text-align: center;
+    padding: 2rem;
+    color: var(--muted);
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+  }
+
+  /* Stats bar */
+  .stats {
+    display: flex;
+    gap: 1.5rem;
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+
+  .stats span b { color: var(--text); font-weight: 500; }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.68rem;
+    color: var(--muted);
+    text-transform: capitalize;
+  }
+
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+  }
+
+  /* Filter tabs */
+  .filters {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+
+  .filter-btn {
+    padding: 0.25rem 0.7rem;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: none;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .filter-btn.active {
+    background: var(--accent);
+    color: var(--bg);
+    border-color: var(--accent);
+  }
+
+  /* Custom subject input */
+  .custom-subject-wrap {
+    display: none;
+    margin-top: 0.6rem;
+  }
+  .custom-subject-wrap.visible { display: block; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+  <h1>Homework.</h1>
+    <p class="subtitle">Stay on top of it.</p>
+  </div>
+  <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">☀ light</button>
+</header>
+
+<div class="main">
+
+  <!-- Add task form -->
+  <div class="add-form">
+    <div class="form-title">New assignment</div>
+    <div class="form-row full">
+      <input type="text" id="taskName" placeholder="Assignment title…" maxlength="80">
+    </div>
+    <div class="form-row">
+      <select id="taskSubject" onchange="toggleCustomSubject(this)">
+        <option value="math">Math</option>
+        <option value="science">Science</option>
+        <option value="english">English</option>
+        <option value="social">Social</option>
+        <option value="art">Art</option>
+        <option value="other">Other…</option>
+      </select>
+      <input type="date" id="taskDue">
+    </div>
+    <div class="custom-subject-wrap" id="customSubjectWrap">
+      <input type="text" id="customSubject" placeholder="Type your subject…" maxlength="30">
+    </div>
+    <button class="btn-add" onclick="addTask()">Add assignment</button>
+  </div>
+
+  <!-- Reminders -->
+  <div class="reminder-banner" id="reminderBanner">
+    <div class="reminder-label">⚑ Reminders</div>
+    <div id="reminderList"></div>
+  </div>
+
+  <!-- Stats + filters -->
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.6rem;">
+    <div class="stats" id="stats">
+      <span><b id="statTotal">0</b> total</span>
+      <span><b id="statPending">0</b> pending</span>
+      <span><b id="statDone">0</b> done</span>
+    </div>
+  </div>
+
+  <div class="filters">
+    <button class="filter-btn active" onclick="setFilter('all', this)">All</button>
+    <button class="filter-btn" onclick="setFilter('pending', this)">Pending</button>
+    <button class="filter-btn" onclick="setFilter('done', this)">Done</button>
+  </div>
+
+  <!-- Legend -->
+  <div class="legend" id="legend"></div>
+
+  <!-- Section label -->
+  <div class="section-label">Assignments</div>
+
+  <!-- Task list -->
+  <div class="tasks" id="taskList"></div>
+
+</div>
+
+<script>
+const PRESET_COLORS = {
+  math:    'var(--math)',
+  science: 'var(--science)',
+  english: 'var(--english)',
+  social:  'var(--social)',
+  art:     'var(--art)',
+};
+
+// Muted palette for custom subjects
+const CUSTOM_PALETTE = [
+  '#b8c4be','#c4bab8','#b8bcc4','#c4c0b0','#b8c2c4','#c2b8c4','#c4c2b8','#b0c4ba'
+];
+const customColorMap = {};
+let customColorIdx = 0;
+
+function getColor(subject) {
+  if (PRESET_COLORS[subject]) return PRESET_COLORS[subject];
+  if (!customColorMap[subject]) {
+    customColorMap[subject] = CUSTOM_PALETTE[customColorIdx % CUSTOM_PALETTE.length];
+    customColorIdx++;
+  }
+  return customColorMap[subject];
+}
+
+function toggleCustomSubject(sel) {
+  const wrap = document.getElementById('customSubjectWrap');
+  if (sel.value === 'other') {
+    wrap.classList.add('visible');
+    document.getElementById('customSubject').focus();
+  } else {
+    wrap.classList.remove('visible');
+    document.getElementById('customSubject').value = '';
+  }
+}
+
+// ── Theme ──────────────────────────────────────────
+const prefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+
+function applyTheme(dark) {
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  document.getElementById('themeToggle').textContent = dark ? '☀ light' : '☾ dark';
+}
+
+function toggleTheme() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const next = !isDark;
+  localStorage.setItem('hw_theme', next ? 'dark' : 'light');
+  applyTheme(next);
+}
+
+// Init: saved preference → system preference
+const savedTheme = localStorage.getItem('hw_theme');
+if (savedTheme) {
+  applyTheme(savedTheme === 'dark');
+} else {
+  applyTheme(prefersDark.matches);
+}
+prefersDark.addEventListener('change', e => {
+  if (!localStorage.getItem('hw_theme')) applyTheme(e.matches);
+});
+
+// ── Tasks ──────────────────────────────────────────
+let tasks = JSON.parse(localStorage.getItem('hw_tasks') || '[]');
+let currentFilter = 'all';
+
+// Set default date to today
+document.getElementById('taskDue').valueAsDate = new Date();
+
+function save() {
+  localStorage.setItem('hw_tasks', JSON.stringify(tasks));
+}
+
+function addTask() {
+  const name = document.getElementById('taskName').value.trim();
+  let subject = document.getElementById('taskSubject').value;
+  const due = document.getElementById('taskDue').value;
+  if (!name) { document.getElementById('taskName').focus(); return; }
+
+  if (subject === 'other') {
+    const custom = document.getElementById('customSubject').value.trim();
+    if (!custom) { document.getElementById('customSubject').focus(); return; }
+    subject = custom.toLowerCase();
+  }
+
+  tasks.unshift({ id: Date.now(), name, subject, due, done: false });
+  save();
+  document.getElementById('taskName').value = '';
+  document.getElementById('customSubject').value = '';
+  document.getElementById('taskSubject').value = 'math';
+  document.getElementById('customSubjectWrap').classList.remove('visible');
+  render();
+}
+
+function toggleDone(id) {
+  const t = tasks.find(t => t.id === id);
+  if (t) { t.done = !t.done; save(); render(); }
+}
+
+function deleteTask(id) {
+  tasks = tasks.filter(t => t.id !== id);
+  save();
+  render();
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+function formatDue(due) {
+  if (!due) return '';
+  const d = new Date(due + 'T00:00:00');
+  const today = new Date(); today.setHours(0,0,0,0);
+  const diff = Math.round((d - today) / 86400000);
+  if (diff < 0) return `${Math.abs(diff)}d overdue`;
+  if (diff === 0) return 'Due today';
+  if (diff === 1) return 'Due tomorrow';
+  return `Due in ${diff}d`;
+}
+
+function isUrgent(due) {
+  if (!due) return false;
+  const d = new Date(due + 'T00:00:00');
+  const today = new Date(); today.setHours(0,0,0,0);
+  return Math.round((d - today) / 86400000) <= 1;
+}
+
+function render() {
+  // Stats
+  const pending = tasks.filter(t => !t.done).length;
+  document.getElementById('statTotal').textContent = tasks.length;
+  document.getElementById('statPending').textContent = pending;
+  document.getElementById('statDone').textContent = tasks.filter(t => t.done).length;
+
+  // Reminders
+  const urgent = tasks.filter(t => !t.done && isUrgent(t.due));
+  const banner = document.getElementById('reminderBanner');
+  const rList = document.getElementById('reminderList');
+  if (urgent.length) {
+    banner.classList.add('visible');
+    rList.innerHTML = urgent.map(t => `
+      <div class="reminder-item urgent">
+        <span>${t.name}</span>
+        <span>${formatDue(t.due)}</span>
+      </div>`).join('');
+  } else {
+    banner.classList.remove('visible');
+  }
+
+  // Legend
+  const subjects = [...new Set(tasks.map(t => t.subject))];
+  document.getElementById('legend').innerHTML = subjects.map(s => `
+    <div class="legend-item">
+      <div class="legend-dot" style="background:${getColor(s)}"></div>
+      ${s}
+    </div>`).join('');
+
+  // Filter
+  let filtered = tasks;
+  if (currentFilter === 'pending') filtered = tasks.filter(t => !t.done);
+  if (currentFilter === 'done')    filtered = tasks.filter(t => t.done);
+
+  // Render tasks
+  const list = document.getElementById('taskList');
+  if (!filtered.length) {
+    list.innerHTML = `<div class="empty-state">${tasks.length ? 'No assignments here.' : 'Nothing yet. Add your first assignment.'}</div>`;
+    return;
+  }
+
+  // Sort: pending first by due date, then done
+  filtered = [...filtered].sort((a, b) => {
+    if (a.done !== b.done) return a.done ? 1 : -1;
+    return (a.due || '9') < (b.due || '9') ? -1 : 1;
+  });
+
+  list.innerHTML = filtered.map(t => `
+    <div class="task-item ${t.done ? 'done' : ''}">
+      <div class="subject-dot" style="background:${getColor(t.subject)}"></div>
+      <div class="task-info">
+        <div class="task-name">${escHtml(t.name)}</div>
+        <div class="task-meta">${t.subject} · ${t.due ? formatDue(t.due) : 'No due date'}</div>
+      </div>
+      <div class="task-actions">
+        <button class="btn-check" onclick="toggleDone(${t.id})">${t.done ? 'undo' : 'done'}</button>
+        <button class="btn-del" onclick="deleteTask(${t.id})">del</button>
+      </div>
+    </div>`).join('');
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// Enter key shortcut
+document.getElementById('taskName').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addTask();
+});
+
+render();
+</script>
+</body>
+</html>
